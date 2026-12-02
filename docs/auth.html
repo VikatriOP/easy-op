@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Easy OP login</title>
+<style>
+  :root { --bg: #0b0f14; --card: #121821; --line: #243042; --text: #e8edf5; --muted: #93a1b5; --accent: #2ee59d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI", Arial, sans-serif; padding: 16px; }
+  main { width: min(440px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  p { margin: 8px 0; color: var(--muted); }
+  p.ok { color: var(--accent); }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  input { flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: 13px Consolas, monospace; }
+  button { background: var(--accent); color: #062015; border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 600; cursor: pointer; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Easy OP login</h1>
+  <p id="wait">Handing your login to Easy OP…</p>
+  <p id="done" class="ok" hidden>Easy OP got your login. Go back to the EA web app tab – you can close this one.</p>
+  <div id="manual" hidden>
+    <p>Easy OP didn't pick it up by itself. Copy this code and paste it in Easy OP → Settings → Membership → Login code.</p>
+    <div class="row"><input id="code" readonly aria-label="Login code"><button id="copy" type="button">Copy</button></div>
+  </div>
+  <p id="err" hidden></p>
+</main>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.hash.replace(/^#/, ''));
+    var token = q.get('access_token'), error = q.get('error');
+    var $ = function (id) { return document.getElementById(id); };
+    if (error || !token) {
+      $('wait').hidden = true;
+      $('err').hidden = false;
+      $('err').textContent = error === 'access_denied'
+        ? 'You didn\'t allow the login. Go back to Easy OP and press "Log in with Discord" again.'
+        : 'No login here. Open this page from Easy OP: Settings → Membership → "Log in with Discord".';
+      return;
+    }
+    $('code').value = token;
+    $('copy').onclick = function () {
+      $('code').select();
+      try { navigator.clipboard.writeText(token); } catch (e) { document.execCommand('copy'); }
+      $('copy').textContent = 'Copied';
+    };
+    // Easy OP (the same script, running on this page) marks the page once it has the login
+    var tries = 0;
+    (function look() {
+      if (document.documentElement.getAttribute('data-easy-op') === 'done') { $('wait').hidden = true; $('done').hidden = false; return; }
+      if (++tries < 12) { setTimeout(look, 250); return; }
+      $('wait').hidden = true; $('manual').hidden = false;
+    })();
+  })();
+</script>
+</body>
+</html>
